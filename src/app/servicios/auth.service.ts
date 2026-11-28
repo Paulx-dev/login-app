@@ -13,28 +13,50 @@ export class AuthService {
 
   // Datos quemados: un usuario de prueba por cada rol
   private usuarios: Usuario[] = [
-    { usuario: 'paciente',   clave: '1234', nombre: 'Ana Pérez',     rol: 'paciente' },
+    { usuario: 'paciente', clave: '1234', nombre: 'Ana Pérez', rol: 'paciente' },
     { usuario: 'odontologo', clave: '1234', nombre: 'Dr. Luis Mora', rol: 'odontologo' },
-    { usuario: 'recepcion',  clave: '1234', nombre: 'María Vera',    rol: 'recepcionista' },
-    { usuario: 'inventario', clave: '1234', nombre: 'Carlos Ruiz',   rol: 'inventario' },
-    { usuario: 'admin',      clave: '1234', nombre: 'Administrador', rol: 'administrador' }
+    { usuario: 'recepcion', clave: '1234', nombre: 'María Vera', rol: 'recepcionista' },
+    { usuario: 'inventario', clave: '1234', nombre: 'Carlos Ruiz', rol: 'inventario' },
+    { usuario: 'admin', clave: '1234', nombre: 'Administrador', rol: 'administrador' }
   ];
 
   public logueado = false;                                        // Indica si hay una sesión iniciada
   public usuarioActual = '';                                      // Nombre de quien inició sesión (lo usa app.html)
   public rol: Rol | null = null;                                  // Rol de quien inició sesión
 
+  constructor() {
+    const sesionGuardada = localStorage.getItem('sesionDentalCare');
+    if (sesionGuardada) {
+      const data = JSON.parse(sesionGuardada);
+      this.logueado = data.logueado;
+      this.usuarioActual = data.usuarioActual;
+      this.rol = data.rol;
+    }
+  }
+
   get etiquetaRol(): string {                                     // Texto del rol para mostrar en la cabecera
     return this.rol ? ETIQUETA_ROL[this.rol] : '';
   }
 
-  validar(usuario: string, clave: string): boolean {              // Devuelve true si usuario y clave coinciden
-    const u = this.usuarios.find(x => x.usuario === usuario && x.clave === clave); // Busca en el arreglo
-    if (!u) { return false; }                                     // No existe: credenciales incorrectas
-    this.logueado = true;                                         // Sesión iniciada
-    this.usuarioActual = u.nombre;                                // Guarda el nombre real
-    this.rol = u.rol;                                             // Guarda el rol
+  validar(usuario: string, clave: string): boolean {
+    const u = this.usuarios.find(x => x.usuario === usuario && x.clave === clave);
+    if (!u) { return false; }
+    
+    this.logueado = true;
+    this.usuarioActual = u.nombre;
+    this.rol = u.rol;
+    
+    this.guardarSesion(); // 👈 AGREGA ESTO
     return true;
+  }
+
+  // 👇 NUEVA FUNCIÓN AUXILIAR
+  private guardarSesion(): void {
+    localStorage.setItem('sesionDentalCare', JSON.stringify({
+      logueado: this.logueado,
+      usuarioActual: this.usuarioActual,
+      rol: this.rol
+    }));
   }
 
   registrar(nombre: string, usuario: string, clave: string): boolean { // Registro público: siempre crea un paciente
@@ -54,5 +76,7 @@ export class AuthService {
     this.logueado = false;
     this.usuarioActual = '';
     this.rol = null;
+
+    localStorage.removeItem('sesionDentalCare'); // cierra sesion
   }
 }

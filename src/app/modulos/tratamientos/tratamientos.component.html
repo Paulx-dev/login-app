@@ -1,17 +1,149 @@
-<div class="container py-4">                                                    <!-- Contenedor centrado -->
-  <h3 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> Tratamientos y Presupuestos</h3> <!-- Título del módulo -->
+<div class="container py-4">
+  <h3 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> Tratamientos y Presupuestos</h3>
 
-  <div class="card shadow-sm">                                                  <!-- Tarjeta principal -->
-    <div class="card-header bg-success text-white">Presupuesto del paciente: María Pérez</div> <!-- Encabezado -->
-    <ul class="list-group list-group-flush">                                    <!-- Lista de tratamientos -->
-      <li class="list-group-item d-flex justify-content-between">Limpieza dental <span>$30.00</span></li> <!-- Ítem: nombre y precio a los extremos -->
-      <li class="list-group-item d-flex justify-content-between">Resina (pieza 16) <span>$45.00</span></li>
-      <li class="list-group-item d-flex justify-content-between">Endodoncia <span>$120.00</span></li>
-      <li class="list-group-item d-flex justify-content-between fw-bold">Total <span>$195.00</span></li> <!-- Total en negrita -->
-    </ul>
-    <div class="card-footer text-end">                                          <!-- Pie de la tarjeta con botones -->
-      <button class="btn btn-outline-secondary me-2">Agregar tratamiento</button> <!-- Botón de ejemplo -->
-      <button class="btn btn-success">Aprobar presupuesto</button>              <!-- Botón de ejemplo -->
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header bg-success text-white">Presupuestos</div>
+        <div class="card-body">
+          @if (puedeEditar) {
+          <div class="d-flex gap-2 mb-3">
+            <select class="form-select" [(ngModel)]="nuevoPaciente">
+              <option value="">Seleccione un paciente...</option>
+              @for (p of pacientes; track p.id) {
+              <option [value]="p.nombre">{{ p.nombre }} (CI: {{ p.cedula }})</option>
+              }
+            </select>
+            <button class="btn btn-success" (click)="crearPresupuesto()">Crear</button>
+          </div>
+          }
+          <div class="list-group">
+            @for (p of presupuestos; track p.id) {
+            <button class="list-group-item list-group-item-action" [class.active]="presupuestoSeleccionado?.id === p.id"
+              (click)="seleccionarPresupuesto(p)">
+              <strong>{{ p.pacienteNombre }}</strong> <br>
+              <small>Total: {{ p.total | currency }} - {{ p.estado }}</small>
+            </button>
+            } @empty {
+            <p class="text-muted text-center">No hay presupuestos creados.</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      @if (presupuestoSeleccionado) {
+      <div class="card shadow-sm mb-4">
+        <div class="card-header bg-success text-white d-flex justify-content-between">
+          <span>Presupuesto del paciente: {{ presupuestoSeleccionado.pacienteNombre }}</span>
+          <span class="badge bg-light text-dark">{{ presupuestoSeleccionado.estado }}</span>
+        </div>
+
+        <ul class="list-group list-group-flush">
+          @for (item of presupuestoSeleccionado.items; track item.id) {
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <strong>{{ item.nombre }}</strong>
+              <br><small class="text-muted">{{ item.descripcion }}</small>
+              @if (item.nota) {
+              <br><small class="text-primary fst-italic"><i class="bi bi-pencil-square"></i> Nota: {{ item.nota
+                }}</small>
+              }
+            </div>
+            <span>{{ item.precio | currency }}</span>
+          </li>
+          } @empty {
+          <li class="list-group-item text-muted">No hay tratamientos agregados.</li>
+          }
+
+          <li class="list-group-item d-flex justify-content-between">
+            <span>Subtotal</span>
+            <span>{{ presupuestoSeleccionado.subtotal | currency }}</span>
+          </li>
+
+          @if (presupuestoSeleccionado.estado === 'Borrador' && puedeEditar) {
+          <li class="list-group-item d-flex justify-content-between align-items-center bg-light">
+            <span><strong>Descuento ($)</strong></span>
+            <input type="number" class="form-control form-control-sm w-25" [value]="presupuestoSeleccionado.descuento"
+              (change)="aplicarDescuento($any($event.target).valueAsNumber)">
+          </li>
+        
+          } @else {
+          <li class="list-group-item d-flex justify-content-between">
+            <span>Descuento</span>
+            <span>- {{ presupuestoSeleccionado.descuento | currency }}</span>
+          </li>
+          }
+          <li class="list-group-item d-flex justify-content-between fw-bold bg-light fs-5">
+            <span>Total a Pagar</span>
+            <span class="text-success">{{ presupuestoSeleccionado.total | currency }}</span>
+          </li>
+        </ul>
+
+        @if (puedeEditar && presupuestoSeleccionado.estado === 'Borrador') {
+        <div class="card-footer d-flex justify-content-between">
+          <button class="btn btn-outline-danger" (click)="eliminar()">
+            <i class="bi bi-trash"></i> Cancelar presupuesto
+          </button>
+          <button class="btn btn-success" (click)="aprobar()">
+            Aprobar presupuesto
+          </button>
+        </div>
+        }
+      </div>
+
+      @if (ultimaAtencion) {
+      <div class="alert alert-warning shadow-sm border-warning mb-4">
+        <h6 class="alert-heading fw-bold"><i class="bi bi-journal-medical"></i> Última Recomendación del Odontólogo</h6>
+        <hr>
+        <p class="mb-1"><strong>Diagnóstico:</strong> {{ ultimaAtencion.diagnostico }}</p>
+        <p class="mb-1"><strong>Pieza Afectada:</strong> {{ ultimaAtencion.pieza ? 'Pieza ' + ultimaAtencion.pieza :
+          'General' }}</p>
+        <p class="mb-0 text-success fw-bold"><strong>Plan sugerido:</strong> {{ ultimaAtencion.planTratamiento }}</p>
+      </div>
+      }
+
+      @if (puedeEditar && presupuestoSeleccionado.estado === 'Borrador') {
+      <div class="card shadow-sm mt-4 mb-3 border-success">
+        <div class="card-header bg-light fw-bold">Agregar Tratamiento con Descripción y Nota</div>
+        <div class="card-body">
+
+          <table class="table table-sm table-hover align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Nombre</th>
+                <th>Precio</th>
+                <th style="width: 30%;">Descripcion</th>
+                <th style="width: 30%;">Nota</th>
+                <th class="text-end">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of tratamientos; track t.id) {
+              <tr>
+                <td>{{ t.nombre }}</td>
+                <td>{{ t.precio | currency }}</td>
+                <td>
+                  <input type="text" class="form-control form-control-sm bg-light" [value]="t.descripcion" readonly>
+                </td>
+                <td>
+                  <input type="text" class="form-control form-control-sm" placeholder="Ej. Aclaramiento Dental..."
+                    [(ngModel)]="descripcion[t.id]">
+                </td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-success" (click)="agregar(t)">+ Agregar</button>
+                </td>
+              </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+      }
+      } @else {
+      <div class="alert alert-info">Selecciona un presupuesto de la izquierda o crea uno nuevo.</div>
+      }
     </div>
   </div>
 </div>
