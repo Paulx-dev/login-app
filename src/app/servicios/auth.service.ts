@@ -46,11 +46,10 @@ export class AuthService {
     this.usuarioActual = u.nombre;
     this.rol = u.rol;
     
-    this.guardarSesion(); // 👈 AGREGA ESTO
+    this.guardarSesion();                                         // Guarda sesion
     return true;
   }
 
-  // 👇 NUEVA FUNCIÓN AUXILIAR
   private guardarSesion(): void {
     localStorage.setItem('sesionDentalCare', JSON.stringify({
       logueado: this.logueado,
@@ -77,6 +76,6 @@ export class AuthService {
     this.usuarioActual = '';
     this.rol = null;
 
-    localStorage.removeItem('sesionDentalCare'); // cierra sesion
+    localStorage.removeItem('sesionDentalCare');                 // cierra sesion
   }
 }
