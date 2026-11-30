@@ -141,6 +141,16 @@ export class HistoriaService {
     return { ok: true, mensaje: 'Ficha abierta correctamente.', paciente };
   }
 
+  actualizarContacto(pacienteId: number, telefono: string, correo: string): Resultado {
+    const p = this.pacientes.find(x => x.id === pacienteId);
+    if (!p) { return { ok: false, mensaje: 'Paciente no encontrado.' }; }
+    if (telefono.trim() && !/^\d{7,10}$/.test(telefono.trim())) { return { ok: false, mensaje: 'El teléfono debe tener entre 7 y 10 números.' }; }
+    if (correo.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo.trim())) { return { ok: false, mensaje: 'El correo no es válido.' }; }
+    p.telefono = telefono.trim();
+    p.correo = correo.trim();
+    return { ok: true, mensaje: 'Datos de contacto actualizados.', paciente: p };
+  }
+
   guardarAntecedentes(paciente: Paciente, antecedentes: Antecedentes): Resultado {
     paciente.antecedentes = { ...antecedentes };
     return { ok: true, mensaje: 'Antecedentes guardados.' };
@@ -222,7 +232,13 @@ export class HistoriaService {
         planTratamiento: 'Terminar endodoncia y colocar corona' },
       { id: 4, pacienteId: 3, fecha: hace(60, 8), odontologo: 'Dr. Luis Mora', motivo: 'Dolor en molar',
         pieza: 46, diagnostico: 'Caries en pieza 46', procedimiento: 'Limpieza de la cavidad',
-        planTratamiento: 'Obturación de la pieza 46' }
+        planTratamiento: 'Obturación de la pieza 46' },
+      { id: 5, pacienteId: 4, fecha: hace(200, 11), odontologo: 'Dr. Luis Mora', motivo: 'Revisión general',
+        pieza: 25, diagnostico: 'Endodoncia en pieza 25 terminada', procedimiento: 'Obturación de conductos',
+        planTratamiento: 'Control anual' },
+      { id: 6, pacienteId: 5, fecha: hace(45, 15), odontologo: 'Dr. Luis Mora', motivo: 'Dolor al masticar',
+        pieza: 38, diagnostico: 'Caries en pieza 38', procedimiento: 'Valoración',
+        planTratamiento: 'Extracción de la pieza 38' }
     ];
   }
 }

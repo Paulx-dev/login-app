@@ -23,12 +23,14 @@
     <div class="col-md-4">
       <div class="card text-bg-secondary shadow-sm">
         <div class="card-body">
-          <h6>Facturas emitidas</h6>
+          <h6>Presupuestos en cobro</h6>
           <h3>{{ facturasEmitidas }}</h3>
         </div>
       </div>
     </div>
   </div>
+
+  @if (mensaje) { <div class="alert alert-info py-2">{{ mensaje }}</div> }
 
   <table class="table table-striped bg-white shadow-sm align-middle">
     <thead class="table-success">
@@ -50,6 +52,9 @@
           <span class="badge" [class]="claseEstado(p.estado)">{{ p.estado }}</span>
         </td>
         <td>
+          <button class="btn btn-sm btn-outline-secondary me-2" (click)="alternar(p)">
+            {{ abierto === p.id ? 'Ocultar pagos' : 'Pagos y comprobantes' }}
+          </button>
           @if (puedeCobrar && p.estado !== 'Pagado') {
           <button class="btn btn-sm btn-success me-2" (click)="registrarPago(p)">
             Registrar Pago
@@ -57,6 +62,34 @@
           }
         </td>
       </tr>
+      @if (abierto === p.id) {
+      <tr>
+        <td colspan="5" class="bg-light">
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>N.º comprobante (SRI simulado)</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              @for (pg of p.pagos; track pg.id) {
+              <tr>
+                <td>{{ pg.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ pg.metodoPago }}</td>
+                <td>{{ pg.monto | currency }}</td>
+                <td>{{ pg.comprobante?.numero }}<br><small class="text-muted">{{ pg.comprobante?.claveAcceso }}</small></td>
+                <td><span class="badge bg-success">{{ pg.comprobante?.estado }}</span></td>
+                <td class="text-end">
+                  <button class="btn btn-sm btn-outline-primary me-1" (click)="descargar(p, pg)">Descargar XML</button>
+                  @if (esAdministrador) {
+                  <button class="btn btn-sm btn-outline-danger" (click)="anular(p, pg)">Anular</button>
+                  }
+                </td>
+              </tr>
+              } @empty {
+              <tr><td colspan="6" class="text-muted text-center">Aún no hay pagos registrados.</td></tr>
+              }
+            </tbody>
+          </table>
+        </td>
+      </tr>
+      }
       } @empty {
       <tr>
         <td colspan="5" class="text-center text-muted py-4">No hay presupuestos registrados.</td>

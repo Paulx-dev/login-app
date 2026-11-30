@@ -30,6 +30,11 @@ export class TratamientosComponent implements OnInit {
   ultimaAtencion: Atencion | null = null; 
   descripcion: { [id: number]: string } = {}; 
 
+  // El paciente es quien aprueba o rechaza el presupuesto enviado
+  get esPaciente(): boolean {
+    return this.auth.rol === 'paciente';
+  }
+
   // Getter para saber si el usuario puede editar
   get puedeEditar(): boolean {
     return this.auth.rol === 'odontologo' || this.auth.rol === 'administrador';
@@ -44,9 +49,9 @@ export class TratamientosComponent implements OnInit {
     //Escucha cambios en los presupuestos
     this.factT.presupuestosTabla$.pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(data => {
-        // Filtra si es paciente
+        // El paciente solo ve los suyos y no ve los borradores (aun no se los han enviado)
         this.presupuestos = this.auth.rol === 'paciente'
-          ? data.filter(p => p.pacienteNombre === this.auth.usuarioActual)
+          ? data.filter(p => p.pacienteNombre === this.auth.usuarioActual && p.estado !== 'Borrador')
           : data;
         // Mantiene actualizado el presupuesto que esta seleccionado en pantalla
         if (this.presupuestoSeleccionado) {
@@ -117,10 +122,20 @@ export class TratamientosComponent implements OnInit {
     }
   }
 
-  // Aprueba el presupuesto
-  aprobar() {
+  // El odontologo envia el presupuesto al paciente para que lo apruebe
+  enviar() {
     if (!this.presupuestoSeleccionado) return;
-    this.factT.aprobarPresupuesto(this.presupuestoSeleccionado.id);
+    const res = this.factT.enviarPresupuesto(this.presupuestoSeleccionado.id);
+    if (!res.ok) { alert(res.mensaje); }
+  }
+
+  // El paciente aprueba o rechaza el presupuesto
+  responder(aprobar: boolean) {
+    if (!this.presupuestoSeleccionado) return;
+    const pregunta = aprobar ? '¿Aprobar este presupuesto?' : '¿Rechazar este presupuesto?';
+    if (!confirm(pregunta)) return;
+    const res = this.factT.responderPresupuesto(this.presupuestoSeleccionado.id, aprobar);
+    if (!res.ok) { alert(res.mensaje); }
   }
 
   // Elimina el presupuesto

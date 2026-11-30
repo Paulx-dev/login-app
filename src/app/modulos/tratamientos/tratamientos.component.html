@@ -86,9 +86,16 @@
           <button class="btn btn-outline-danger" (click)="eliminar()">
             <i class="bi bi-trash"></i> Cancelar presupuesto
           </button>
-          <button class="btn btn-success" (click)="aprobar()">
-            Aprobar presupuesto
+          <button class="btn btn-success" (click)="enviar()">
+            Enviar al paciente
           </button>
+        </div>
+        }
+
+        @if (esPaciente && presupuestoSeleccionado.estado === 'Enviado') {
+        <div class="card-footer d-flex justify-content-between">
+          <button class="btn btn-outline-danger" (click)="responder(false)">Rechazar</button>
+          <button class="btn btn-success" (click)="responder(true)">Aprobar presupuesto</button>
         </div>
         }
       </div>

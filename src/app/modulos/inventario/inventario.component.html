@@ -1,55 +1,229 @@
 <div class="container py-4">
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h3><i class="bi bi-box-seam"></i> Inventario de Insumos</h3>
-    @if (puedeEditar) {
+    @if (puedeEditar && vista === 'insumos') {
       <button mat-flat-button (click)="nuevo()">+ Nuevo insumo</button>
     }
   </div>
 
-  <mat-form-field appearance="outline" class="w-100">
-    <mat-label>Filtrar</mat-label>
-    <input matInput #buscar (input)="filtrar(buscar.value)" placeholder="Código, nombre, categoría, proveedor...">
-  </mat-form-field>
+  @if (bajoMinimo.length) {
+    <div class="alert alert-danger py-2">
+      <i class="bi bi-exclamation-triangle"></i>
+      {{ bajoMinimo.length }} insumo(s) en o por debajo del stock mínimo:
+      @for (i of bajoMinimo; track i.id) { <strong>{{ i.nombre }} ({{ i.stock }})</strong>{{ $last ? '' : ', ' }} }
+    </div>
+  }
+  @if (porVencer.length) {
+    <div class="alert alert-warning py-2">
+      <i class="bi bi-hourglass-split"></i>
+      {{ porVencer.length }} lote(s) vencen en los próximos 30 días:
+      @for (l of porVencer; track l.lote) { <strong>{{ l.lote }}</strong> ({{ l.vencimiento | date:'dd/MM/yyyy' }}){{ $last ? '' : ', ' }} }
+    </div>
+  }
 
-  <table mat-table [dataSource]="dataSource" class="shadow-sm">
-    <ng-container matColumnDef="codigo">
-      <th mat-header-cell *matHeaderCellDef>Código</th>
-      <td mat-cell *matCellDef="let i">{{ i.codigo }}</td>
-    </ng-container>
-    <ng-container matColumnDef="nombre">
-      <th mat-header-cell *matHeaderCellDef>Nombre</th>
-      <td mat-cell *matCellDef="let i">{{ i.nombre }}</td>
-    </ng-container>
-    <ng-container matColumnDef="categoria">
-      <th mat-header-cell *matHeaderCellDef>Categoría</th>
-      <td mat-cell *matCellDef="let i">{{ i.categoria }}</td>
-    </ng-container>
-    <ng-container matColumnDef="stock">
-      <th mat-header-cell *matHeaderCellDef>Stock</th>
-      <td mat-cell *matCellDef="let i">{{ i.stock }}</td>
-    </ng-container>
-    <ng-container matColumnDef="proveedor">
-      <th mat-header-cell *matHeaderCellDef>Proveedor</th>
-      <td mat-cell *matCellDef="let i">{{ i.proveedor }}</td>
-    </ng-container>
-    <ng-container matColumnDef="precio">
-      <th mat-header-cell *matHeaderCellDef>Precio</th>
-      <td mat-cell *matCellDef="let i">{{ i.precio | currency }}</td>
-    </ng-container>
-    <ng-container matColumnDef="acciones">
-      <th mat-header-cell *matHeaderCellDef>Acciones</th>
-      <td mat-cell *matCellDef="let i">
-        @if (puedeEditar) {
-          <button mat-button (click)="modificar(i)">Modificar</button>
-          <button mat-button (click)="eliminar(i)">Eliminar</button>
-        }
-      </td>
-    </ng-container>
+  @if (puedeEditar) {
+    <ul class="nav nav-tabs mb-3">
+      <li class="nav-item"><button class="nav-link" [class.active]="vista === 'insumos'" (click)="cambiarVista('insumos')">Insumos</button></li>
+      <li class="nav-item"><button class="nav-link" [class.active]="vista === 'proveedores'" (click)="cambiarVista('proveedores')">Proveedores</button></li>
+      <li class="nav-item"><button class="nav-link" [class.active]="vista === 'compras'" (click)="cambiarVista('compras')">Compras</button></li>
+      <li class="nav-item"><button class="nav-link" [class.active]="vista === 'consumo'" (click)="cambiarVista('consumo')">Consumo y ajustes</button></li>
+      <li class="nav-item"><button class="nav-link" [class.active]="vista === 'kardex'" (click)="cambiarVista('kardex')">Kardex</button></li>
+    </ul>
+  }
 
-    <tr mat-header-row *matHeaderRowDef="columnas"></tr>
-    <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
-    <tr class="mat-row" *matNoDataRow>
-      <td class="p-3" [attr.colspan]="columnas.length">No hay datos que coincidan con el filtro.</td>
-    </tr>
-  </table>
+  @if (mensaje) {
+    <div class="alert py-2" [class.alert-success]="mensajeOk" [class.alert-danger]="!mensajeOk">{{ mensaje }}</div>
+  }
+
+  @switch (vista) {
+    @case ('insumos') {
+      <mat-form-field appearance="outline" class="w-100">
+        <mat-label>Filtrar</mat-label>
+        <input matInput #buscar (input)="filtrar(buscar.value)" placeholder="Código, nombre, categoría, proveedor...">
+      </mat-form-field>
+
+      <table mat-table [dataSource]="dataSource" class="shadow-sm">
+        <ng-container matColumnDef="codigo">
+          <th mat-header-cell *matHeaderCellDef>Código</th>
+          <td mat-cell *matCellDef="let i">{{ i.codigo }}</td>
+        </ng-container>
+        <ng-container matColumnDef="nombre">
+          <th mat-header-cell *matHeaderCellDef>Nombre</th>
+          <td mat-cell *matCellDef="let i">{{ i.nombre }}</td>
+        </ng-container>
+        <ng-container matColumnDef="categoria">
+          <th mat-header-cell *matHeaderCellDef>Categoría</th>
+          <td mat-cell *matCellDef="let i">{{ i.categoria }}</td>
+        </ng-container>
+        <ng-container matColumnDef="stock">
+          <th mat-header-cell *matHeaderCellDef>Stock</th>
+          <td mat-cell *matCellDef="let i">
+            <span class="badge" [class.bg-danger]="estaBajo(i)" [class.bg-success]="!estaBajo(i)">{{ i.stock }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="stockMinimo">
+          <th mat-header-cell *matHeaderCellDef>Mínimo</th>
+          <td mat-cell *matCellDef="let i">{{ i.stockMinimo }}</td>
+        </ng-container>
+        <ng-container matColumnDef="proveedor">
+          <th mat-header-cell *matHeaderCellDef>Proveedor</th>
+          <td mat-cell *matCellDef="let i">{{ i.proveedor }}</td>
+        </ng-container>
+        <ng-container matColumnDef="precio">
+          <th mat-header-cell *matHeaderCellDef>Precio</th>
+          <td mat-cell *matCellDef="let i">{{ i.precio | currency }}</td>
+        </ng-container>
+        <ng-container matColumnDef="acciones">
+          <th mat-header-cell *matHeaderCellDef>Acciones</th>
+          <td mat-cell *matCellDef="let i">
+            @if (puedeEditar) {
+              <button mat-button (click)="modificar(i)">Modificar</button>
+              <button mat-button (click)="eliminar(i)">Eliminar</button>
+            }
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnas"></tr>
+        <tr mat-row *matRowDef="let fila; columns: columnas"></tr>
+        <tr class="mat-row" *matNoDataRow>
+          <td class="p-3" [attr.colspan]="columnas.length">No hay datos que coincidan con el filtro.</td>
+        </tr>
+      </table>
+    }
+
+    @case ('proveedores') {
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">Nuevo proveedor</div>
+        <div class="card-body row g-2">
+          <div class="col-md-3"><input class="form-control" placeholder="Nombre" [(ngModel)]="nuevoProveedor.nombre"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="RUC (13 dígitos)" [(ngModel)]="nuevoProveedor.ruc"></div>
+          <div class="col-md-2"><input class="form-control" placeholder="Teléfono" [(ngModel)]="nuevoProveedor.telefono"></div>
+          <div class="col-md-3"><input class="form-control" placeholder="Correo" [(ngModel)]="nuevoProveedor.correo"></div>
+          <div class="col-md-1"><button class="btn btn-success w-100" (click)="guardarProveedor()">Guardar</button></div>
+        </div>
+      </div>
+      <table class="table table-striped bg-white shadow-sm align-middle">
+        <thead class="table-success"><tr><th>Nombre</th><th>RUC</th><th>Teléfono</th><th>Correo</th><th></th></tr></thead>
+        <tbody>
+          @for (p of proveedores; track p.id) {
+            <tr>
+              <td>{{ p.nombre }}</td><td>{{ p.ruc }}</td><td>{{ p.telefono }}</td><td>{{ p.correo }}</td>
+              <td class="text-end"><button class="btn btn-sm btn-outline-danger" (click)="eliminarProveedor(p)">Eliminar</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @case ('compras') {
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">Registrar ingreso de mercadería (compra con lote)</div>
+        <div class="card-body row g-2">
+          <div class="col-md-4">
+            <label class="form-label mb-0">Insumo</label>
+            <select class="form-select" [(ngModel)]="compra.insumoId" (ngModelChange)="alElegirInsumo()">
+              <option [ngValue]="0">Seleccione...</option>
+              @for (i of insumos; track i.id) { <option [ngValue]="i.id">{{ i.codigo }} · {{ i.nombre }}</option> }
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label mb-0">Proveedor</label>
+            <select class="form-select" [(ngModel)]="compra.proveedor">
+              <option value="">Seleccione...</option>
+              @for (p of proveedores; track p.id) { <option [value]="p.nombre">{{ p.nombre }}</option> }
+            </select>
+          </div>
+          <div class="col-md-2"><label class="form-label mb-0">Cantidad</label>
+            <input type="number" min="1" class="form-control" [(ngModel)]="compra.cantidad"></div>
+          <div class="col-md-3"><label class="form-label mb-0">Costo unitario ($)</label>
+            <input type="number" min="0" step="0.01" class="form-control" [(ngModel)]="compra.costoUnitario"></div>
+          <div class="col-md-4"><label class="form-label mb-0">Lote</label>
+            <input class="form-control" placeholder="Ej. L-2026-15" [(ngModel)]="compra.lote"></div>
+          <div class="col-md-4"><label class="form-label mb-0">Vencimiento (opcional)</label>
+            <input type="date" class="form-control" [(ngModel)]="compra.vencimiento"></div>
+          <div class="col-md-4 d-flex align-items-end"><button class="btn btn-success w-100" (click)="guardarCompra()">Registrar compra</button></div>
+        </div>
+      </div>
+      <h6>Lotes disponibles</h6>
+      <table class="table table-sm table-striped bg-white shadow-sm">
+        <thead class="table-light"><tr><th>Insumo</th><th>Lote</th><th>Vence</th><th>Cantidad</th></tr></thead>
+        <tbody>
+          @for (l of lotes; track l.insumoId + l.lote) {
+            <tr><td>{{ nombreInsumo(l.insumoId) }}</td><td>{{ l.lote }}</td>
+              <td>{{ l.vencimiento ? (l.vencimiento | date:'dd/MM/yyyy') : '—' }}</td><td>{{ l.cantidad }}</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @case ('consumo') {
+      <div class="row g-3">
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">Salida por consumo</div>
+            <div class="card-body row g-2">
+              <div class="col-12">
+                <select class="form-select" [(ngModel)]="consumo.insumoId">
+                  <option [ngValue]="0">Insumo...</option>
+                  @for (i of insumos; track i.id) { <option [ngValue]="i.id">{{ i.nombre }} (stock {{ i.stock }})</option> }
+                </select>
+              </div>
+              <div class="col-4"><input type="number" min="1" class="form-control" [(ngModel)]="consumo.cantidad"></div>
+              <div class="col-8"><input class="form-control" placeholder="Detalle (ej. Consultorio 1, Dr. Mora)" [(ngModel)]="consumo.detalle"></div>
+              <div class="col-12"><button class="btn btn-success" (click)="guardarConsumo()">Registrar salida</button></div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="card shadow-sm h-100">
+            <div class="card-header fw-bold">Ajuste por merma o vencimiento</div>
+            <div class="card-body row g-2">
+              <div class="col-12">
+                <select class="form-select" [(ngModel)]="ajuste.insumoId">
+                  <option [ngValue]="0">Insumo...</option>
+                  @for (i of insumos; track i.id) { <option [ngValue]="i.id">{{ i.nombre }} (stock {{ i.stock }})</option> }
+                </select>
+              </div>
+              <div class="col-4"><input type="number" min="1" class="form-control" [(ngModel)]="ajuste.cantidad"></div>
+              <div class="col-8">
+                <select class="form-select" [(ngModel)]="ajuste.motivo">
+                  <option>Merma</option><option>Vencido</option><option>Daño</option><option>Conteo fisico</option>
+                </select>
+              </div>
+              <div class="col-12"><button class="btn btn-warning" (click)="guardarAjuste()">Registrar ajuste</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+
+    @case ('kardex') {
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <label class="mb-0">Insumo:</label>
+        <select class="form-select w-auto" [(ngModel)]="filtroKardex">
+          <option [ngValue]="0">Todos</option>
+          @for (i of insumos; track i.id) { <option [ngValue]="i.id">{{ i.nombre }}</option> }
+        </select>
+      </div>
+      <table class="table table-sm table-striped bg-white shadow-sm align-middle">
+        <thead class="table-success">
+          <tr><th>Fecha</th><th>Insumo</th><th>Tipo</th><th>Detalle</th><th>Lote</th><th class="text-end">Entrada</th><th class="text-end">Salida</th><th class="text-end">Saldo</th><th>Usuario</th></tr>
+        </thead>
+        <tbody>
+          @for (m of movimientosFiltrados; track m.id) {
+            <tr>
+              <td>{{ m.fecha | date:'dd/MM/yyyy HH:mm' }}</td><td>{{ m.insumo }}</td>
+              <td><span class="badge" [class.bg-success]="m.tipo === 'Entrada'" [class.bg-primary]="m.tipo === 'Salida'" [class.bg-warning]="m.tipo === 'Ajuste'" [class.text-dark]="m.tipo === 'Ajuste'">{{ m.tipo }}</span></td>
+              <td>{{ m.detalle }}</td><td>{{ m.lote }}</td>
+              <td class="text-end">{{ m.tipo === 'Entrada' ? m.cantidad : '' }}</td>
+              <td class="text-end">{{ m.tipo !== 'Entrada' ? m.cantidad : '' }}</td>
+              <td class="text-end fw-bold">{{ m.saldo }}</td><td>{{ m.usuario }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="text-center text-muted">Sin movimientos.</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
 </div>

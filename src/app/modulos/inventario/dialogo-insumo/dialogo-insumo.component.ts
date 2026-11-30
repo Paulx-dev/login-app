@@ -25,8 +25,12 @@ import { Insumo } from '../../../servicios/insumo.service';
         <input matInput [(ngModel)]="insumo.categoria">
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>Stock</mat-label>
-        <input matInput type="number" [(ngModel)]="insumo.stock">
+        <mat-label>{{ insumo.id ? 'Stock actual (cambia con compras, consumos y ajustes)' : 'Stock inicial' }}</mat-label>
+        <input matInput type="number" min="0" [(ngModel)]="insumo.stock" [disabled]="insumo.id !== 0">
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Stock mínimo</mat-label>
+        <input matInput type="number" min="0" [(ngModel)]="insumo.stockMinimo">
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Proveedor</mat-label>
@@ -49,7 +53,7 @@ export class DialogoInsumoComponent {
 
   insumo: Insumo = this.data
     ? { ...this.data }
-    : { id: 0, codigo: '', nombre: '', categoria: '', stock: 0, proveedor: '', precio: 0 };
+    : { id: 0, codigo: '', nombre: '', categoria: '', stock: 0, stockMinimo: 5, proveedor: '', precio: 0 };
 
   cancelar(): void { this.ref.close(); }
   guardar(): void { this.ref.close(this.insumo); }

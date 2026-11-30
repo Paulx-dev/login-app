@@ -65,5 +65,51 @@ export const MODULOS: Modulo[] = [
       inventario:    { titulo: 'Insumos y kardex', descripcion: 'Insumos, proveedores, compras con lote, kardex y ajustes.' },
       administrador: { titulo: 'Inventario de insumos', descripcion: 'Control completo de stock y reportes de inventario.' }
     }
+  },
+  {
+    ruta: '/pacientes', icono: 'bi-people',                          // Recepcion: registro de pacientes
+    porRol: {
+      recepcionista: { titulo: 'Pacientes', descripcion: 'Registra pacientes, actualiza sus datos de contacto y crea su acceso al portal.' },
+      administrador: { titulo: 'Pacientes', descripcion: 'Registro y datos de contacto de los pacientes.' }
+    }
+  },
+  {
+    ruta: '/seguimiento', icono: 'bi-clipboard-check',               // Seguimiento de controles e inactivos
+    porRol: {
+      odontologo:    { titulo: 'Seguimiento', descripcion: 'Pacientes con controles pendientes o inactivos.' },
+      recepcionista: { titulo: 'Seguimiento', descripcion: 'Contacta a pacientes con controles pendientes o inactivos y registra el resultado.' },
+      administrador: { titulo: 'Seguimiento', descripcion: 'Pacientes con controles pendientes o inactivos.' }
+    }
+  },
+  {
+    ruta: '/reportes', icono: 'bi-bar-chart-line',                   // Reportes segun el rol
+    porRol: {
+      odontologo:    { titulo: 'Mis reportes', descripcion: 'Tu actividad: citas por estado y tratamientos más presupuestados.' },
+      recepcionista: { titulo: 'Reportes de citas', descripcion: 'Reportes básicos de las citas, exportables a CSV.' },
+      inventario:    { titulo: 'Reportes de inventario', descripcion: 'Consumo de insumos, mermas y vencidos.' },
+      administrador: { titulo: 'Reportes', descripcion: 'Indicadores de citas, ingresos, saldos, tratamientos e inventario.' }
+    }
+  },
+  {
+    ruta: '/usuarios', icono: 'bi-person-gear',                      // Administracion de usuarios
+    porRol: {
+      administrador: { titulo: 'Usuarios y roles', descripcion: 'Crea usuarios, cambia roles, activa o desactiva cuentas y restablece claves.' }
+    }
+  },
+  {
+    ruta: '/catalogos', icono: 'bi-journal-bookmark',                // Catalogos del sistema
+    porRol: {
+      administrador: { titulo: 'Catálogos', descripcion: 'Mantenimiento de tratamientos, precios y categorías de insumos.' }
+    }
+  },
+  {
+    ruta: '/perfil', icono: 'bi-person-circle',                      // Perfil de cualquier rol
+    porRol: {
+      paciente:      { titulo: 'Mi perfil', descripcion: 'Actualiza tus datos de contacto y cambia tu clave.' },
+      odontologo:    { titulo: 'Mi perfil', descripcion: 'Datos de tu cuenta y cambio de clave.' },
+      recepcionista: { titulo: 'Mi perfil', descripcion: 'Datos de tu cuenta y cambio de clave.' },
+      inventario:    { titulo: 'Mi perfil', descripcion: 'Datos de tu cuenta y cambio de clave.' },
+      administrador: { titulo: 'Mi perfil', descripcion: 'Datos de tu cuenta y cambio de clave.' }
+    }
   }
 ];

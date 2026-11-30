@@ -1,15 +1,15 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AuthService } from '../../servicios/auth.service';
-import { FacturacionService, Presupuesto } from '../../servicios/facturacion.service';
+import { FacturacionService, Pago, Presupuesto } from '../../servicios/facturacion.service';
 import { DialogoPagoComponent } from './dialogo-pago/dialogo-pago.component';
 
 @Component({
   selector: 'app-facturacion',
-  imports: [CurrencyPipe, MatButtonModule, MatDialogModule],
+  imports: [CurrencyPipe, DatePipe, MatButtonModule, MatDialogModule],
   templateUrl: './facturacion.component.html',
   styleUrl: './facturacion.component.css',
 })
@@ -24,6 +24,8 @@ export class FacturacionComponent implements OnInit {
   cobradoHoy = 0;
   porCobrar = 0;
   facturasEmitidas = 0;
+  abierto: number | null = null;   // Presupuesto con el detalle de pagos desplegado
+  mensaje = '';
 
   // Saber si es paciente
   get esPaciente(): boolean {
@@ -35,16 +37,22 @@ export class FacturacionComponent implements OnInit {
     return this.auth.rol === 'administrador' || this.auth.rol === 'recepcionista';
   }
 
+  // Solo el administrador puede anular comprobantes
+  get esAdministrador(): boolean {
+    return this.auth.rol === 'administrador';
+  }
+
+  // Se cobra solo lo que el paciente ya aprobo (no se muestran borradores, enviados ni rechazados)
+  private visibles(data: Presupuesto[]): Presupuesto[] {
+    const propios = this.esPaciente ? data.filter(p => p.pacienteNombre === this.auth.usuarioActual) : data;
+    return propios.filter(p => p.estado === 'Aprobado' || p.estado === 'En Curso' || p.estado === 'Pagado');
+  }
+
   ngOnInit(): void {
     this.facturaT.presupuestosTabla$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(data => {
-        // Filtra presupuestos si es paciente
-        let visibles = this.esPaciente
-          ? data.filter(p => p.pacienteNombre === this.auth.usuarioActual)
-          : data;
-        // Muestra solo los aprobados o pagados, no muestra borradores
-        this.presupuestos = visibles.filter(p => p.estado !== 'Borrador');
+        this.presupuestos = this.visibles(data);
         this.calcularResumenes();
       });
   }
@@ -72,19 +80,34 @@ export class FacturacionComponent implements OnInit {
         // Si el modal devolvio datos, se registra el pago
         this.facturaT.registrarPago(presupuesto.id, res.monto, res.metodo);
         
-        // Se actualiza la lista local inmediatamente
-        let nuevaLista = this.facturaT.listarPresupuestos();
-        if (this.esPaciente) {
-          nuevaLista = nuevaLista.filter(p => p.pacienteNombre === this.auth.usuarioActual);
-        }
-        
-        this.presupuestos = nuevaLista.filter(p => p.estado !== 'Borrador');
+        this.presupuestos = this.visibles(this.facturaT.listarPresupuestos());
         this.calcularResumenes();
-        
+
         // Fuerza a la pantalla a actualizarse en el mismo instante
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       }
     });
+  }
+
+  // Despliega u oculta los pagos y comprobantes de un presupuesto
+  alternar(p: Presupuesto): void {
+    this.abierto = this.abierto === p.id ? null : p.id;
+  }
+
+  // Descarga el comprobante electronico (XML simulado)
+  descargar(p: Presupuesto, pg: Pago): void {
+    const xml = this.facturaT.xmlComprobante(p, pg);
+    const url = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `comprobante-${pg.comprobante!.numero}.xml`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  anular(p: Presupuesto, pg: Pago): void {
+    if (!confirm(`¿Anular el comprobante ${pg.comprobante!.numero}? El valor volverá al saldo pendiente.`)) { return; }
+    this.mensaje = this.facturaT.anularComprobante(p.id, pg.id).mensaje;
   }
 
   // Color del badge segun el estado

@@ -8,6 +8,12 @@ import { HistoriaClinicaComponent } from './modulos/historia-clinica/historia-cl
 import { TratamientosComponent } from './modulos/tratamientos/tratamientos.component'; // Módulo 3
 import { FacturacionComponent } from './modulos/facturacion/facturacion.component';    // Módulo 4
 import { InventarioComponent } from './modulos/inventario/inventario.component';       // Módulo 5
+import { PacientesComponent } from './modulos/pacientes/pacientes.component';          // Registro de pacientes
+import { SeguimientoComponent } from './modulos/seguimiento/seguimiento.component';       // Seguimiento
+import { ReportesComponent } from './modulos/reportes/reportes.component';                // Reportes
+import { UsuariosComponent } from './modulos/usuarios/usuarios.component';                // Usuarios y roles
+import { CatalogosComponent } from './modulos/catalogos/catalogos.component';             // Catalogos
+import { PerfilComponent } from './modulos/perfil/perfil.component';                      // Perfil
 
 export const routes: Routes = [                                                        // Lista de rutas de la app
   { path: '', redirectTo: 'login', pathMatch: 'full' },                                // Si la URL está vacía, va al login
@@ -19,5 +25,11 @@ export const routes: Routes = [                                                 
   { path: 'tratamientos', component: TratamientosComponent, canActivate: [authGuard] },        // protegido
   { path: 'facturacion', component: FacturacionComponent, canActivate: [authGuard] },          // protegido
   { path: 'inventario', component: InventarioComponent, canActivate: [authGuard] },            // protegido
+  { path: 'pacientes', component: PacientesComponent, canActivate: [authGuard] },              // protegido
+  { path: 'seguimiento', component: SeguimientoComponent, canActivate: [authGuard] },          // protegido
+  { path: 'reportes', component: ReportesComponent, canActivate: [authGuard] },                // protegido
+  { path: 'usuarios', component: UsuariosComponent, canActivate: [authGuard] },                // protegido
+  { path: 'catalogos', component: CatalogosComponent, canActivate: [authGuard] },              // protegido
+  { path: 'perfil', component: PerfilComponent, canActivate: [authGuard] },                    // protegido
   { path: '**', redirectTo: 'login' }                                                  // Cualquier otra URL va al login
 ];
